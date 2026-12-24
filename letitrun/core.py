@@ -88,22 +88,18 @@ def _needed(rate: float, limit: float) -> int | None:
     return n
 
 
-def decide(cases: list[Case], review_cost: float, error_cost: float,
-           human_error: float = 0.0, seed: int = 0) -> Result:
-    """Pick a threshold on one half of the cases and judge it on the other half."""
-    if review_cost <= 0 or error_cost <= 0:
+def judge(first: list[Case], test: list[Case], review_cost: float, error_cost: float,
+          human_error: float = 0.0) -> Result:
+    """Pick a threshold on the first cases and judge it on the test cases."""
+    if not (0 < review_cost < math.inf and 0 < error_cost < math.inf):
         raise ValueError("costs must be above zero")
     if not 0 <= human_error < 1:
         raise ValueError("human error rate must be from 0 up to 1")
-    if len(cases) < 2:
+    if not first or not test:
         raise ValueError("at least two cases are needed")
     human = review_cost + human_error * error_cost
     limit = human / error_cost
-    shuffled = list(cases)
-    random.Random(seed).shuffle(shuffled)
-    half = len(shuffled) // 2
-    test = shuffled[half:]
-    threshold = _best_threshold(shuffled[:half], human, error_cost)
+    threshold = _best_threshold(first, human, error_cost)
     acted = [] if threshold is None else [c for c in test if c.confidence >= threshold]
     n, errors = len(acted), sum(not c.correct for c in acted)
     high = upper_error(errors, n)
@@ -118,3 +114,12 @@ def decide(cases: list[Case], review_cost: float, error_cost: float,
     else:
         verdict, needed = "wait", _needed(rate, limit)
     return Result(verdict, threshold, len(test), n, errors, high, limit, saving, low, needed)
+
+
+def decide(cases: list[Case], review_cost: float, error_cost: float,
+           human_error: float = 0.0, seed: int = 0) -> Result:
+    """Shuffle, split in two, and judge on the half that had no part in the choice."""
+    shuffled = list(cases)
+    random.Random(seed).shuffle(shuffled)
+    half = len(shuffled) // 2
+    return judge(shuffled[:half], shuffled[half:], review_cost, error_cost, human_error)

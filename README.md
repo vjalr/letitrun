@@ -19,6 +19,12 @@ refund
 
 That is part of the real output. The example data is invented.
 
+## Try it in your browser
+
+The [`docs`](docs) folder holds a page that does the same test with no installation. Your file is read in the browser and is not uploaded.
+
+![The page judging three kinds of support case](docs/screenshot.png)
+
 ## Install
 
 You need Python 3.10 or newer. Open a terminal and run:
@@ -58,6 +64,12 @@ One test simulates 400 AIs sitting exactly at break-even and checks that a go-ah
 - Every mistake has the same cost. Use `--by` where some kinds are worse.
 - With `--by`, each group has its own 5% chance of a wrong go-ahead, so many groups mean more risk overall.
 - It weighs money only. Decisions about people's rights, health or safety need more than this.
+
+## Related work
+
+Cost-based confidence thresholds are a known method. [ai-customer-service-handoff](https://github.com/oruglicaalbin-create/ai-customer-service-handoff) studies the same question for a bank. letitrun's focus is refusing to say yes while the evidence is thin.
+
+[askback](https://github.com/vjalr/askback) can write a file for letitrun to judge.
 
 ## Run the tests
 

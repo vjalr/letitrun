@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>letitrun</title>
+<meta name="description" content="Is this AI good enough to act without a human check? Test it on past cases in your browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1238);--ink:light-dark(#111b4d,#eef1ff);--soft:light-dark(#4d5684,#b4bce6);--line:light-dark(#bcc3e4,#3a4684);--run:light-dark(#08704a,#5fdcab);--wait:light-dark(#8a5300,#ffc46b);--keep:light-dark(#b01c46,#ff93ae)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+.in{max-width:1000px;margin:auto;padding:0 20px}header{background:#16236b;color:#fff;padding:32px 0}h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 8px;text-wrap:balance}header p{color:#d3daff;margin:0 0 20px;max-width:66ch}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;align-items:end}label{font-weight:600}input,select{display:block;width:100%;min-height:44px;font:16px system-ui,sans-serif;padding:9px;margin-top:5px;border:1px solid #8290da;border-radius:6px;background:#fff;color:#111b4d}
+main{padding:30px 0}#note{font-weight:600;margin:0 0 20px}article{padding:0 0 34px}h2{font-size:20px;margin:0}.v{font-size:clamp(24px,4vw,34px);font-weight:700;line-height:1.15;margin:4px 0 6px}.run{color:var(--run)}.wait{color:var(--wait)}.keep{color:var(--keep)}article p{margin:0;max-width:70ch}
+.r{display:grid;grid-template-columns:170px minmax(0,1fr) 60px;gap:10px;align-items:center;margin-top:8px}.t{height:16px}.b{height:100%;min-width:2px;background:currentColor}.r span:last-child{font-weight:600}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--soft)}footer p{max-width:72ch}a{color:inherit}:focus-visible{outline:3px solid #6f8bff;outline-offset:2px}
+@media(max-width:560px){.r{grid-template-columns:minmax(0,1fr) 60px}.r span:first-child{grid-column:1/-1;margin-bottom:-6px}}
+</style></head><body>
+<header><div class="in"><h1>Is this AI good enough to act alone?</h1><p>Test it on past cases before you remove the human check. Your file stays in this browser and is not uploaded.</p>
+<form id="f"><label>Past cases (CSV)<input type="file" id="file" accept=".csv,text/csv"></label><label>Cost of a human check<input id="review" type="number" min="0" step="any" value="4"></label><label>Cost of one mistake<input id="wrong" type="number" min="0" step="any" value="80"></label><label>Judge separately by<select id="by"></select></label></form></div></header>
+<main class="in"><p id="note" role="status"></p><div id="out"></div></main>
+<footer class="in"><p>The file needs a <b>confidence</b> column from 0 to 1, and either <b>correct</b> (yes or no) or both <b>ai</b> and <b>final</b>. Half the cases choose the confidence level and the other half test it. "Could be" is the exact 95% upper bound on the error rate. This page splits cases differently from the command-line tool, so close calls can differ between them.</p><p>It weighs money only. Decisions about people's rights, health or safety need more than this. <a href="https://github.com/vjalr/letitrun">Code and method</a></p></footer>
+<script src="core.js"></script><script>
+{const $=i=>document.getElementById(i),L=letitrun,pc=x=>(x*100).toFixed(1)+'%';let data=null,note='';
+const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+const bar=(name,x,max,c)=>{const r=el('div','r '+c),t=el('div','t'),b=el('div','b');b.style.width=Math.min(100,x/max*100)+'%';t.append(b);r.append(el('span','',name),t,el('span','',pc(x)));return r};
+function draw(){if(!data)return;const review=+$('review').value,wrong=+$('wrong').value,by=$('by').value;$('out').replaceChildren();
+ if(!(review>0&&wrong>0))return $('note').textContent='Both costs must be above zero.';$('note').textContent=note;
+ const groups=new Map();for(const c of data.cases){const k=by?c.row[by]||'(blank)':'All cases';groups.has(k)||groups.set(k,[]);groups.get(k).push(c)}
+ for(const[k,cs]of groups){const a=el('article');a.append(el('h2','',k));$('out').append(a);if(cs.length<2){a.append(el('p','','Only one case, so there is nothing to test.'));continue}
+  const r=L.judge(...L.split(cs),review,wrong);a.append(el('div','v '+r.verdict,r.verdict==='run'?`Let it run at confidence ${r.threshold} or higher`:r.verdict==='wait'?'Not yet: the evidence is too thin':'Keep the human'));
+  a.append(el('p','',r.automated?`It would have handled ${r.automated} of ${r.cases} test cases alone at confidence ${r.threshold} or higher, and got ${r.errors} wrong.`:'No confidence level saved money on these cases.'));
+  if(r.automated){const m=Math.max(r.high,r.breakEven)*1.05;a.append(bar('Mistakes seen',r.errors/r.automated,m,r.verdict),bar('Could be as high as',r.high,m,r.verdict),bar('Break-even',r.breakEven,m,''))}}}
+function load(text,n){try{const d=L.parse(text);data=d;note=n;$('by').replaceChildren(new Option('Nothing, one group',''),...d.columns.map(c=>new Option(c,c)));if(d.columns.includes('category'))$('by').value='category';draw()}catch(e){data=null;$('out').replaceChildren();$('note').textContent=e.message}}
+$('f').onsubmit=e=>e.preventDefault();for(const i of['review','wrong','by'])$(i).oninput=draw;
+$('file').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.text(),'Your file: '+f.name)};
+fetch('example.csv').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{if(!data)load(t,'Invented example data. Choose your own file to replace it.')}).catch(()=>$('note').textContent='Choose a file to begin.')}
+</script></body></html>
